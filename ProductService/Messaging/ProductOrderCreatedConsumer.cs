@@ -23,23 +23,42 @@ namespace ProductService.Messaging
         {
             var factory = new ConnectionFactory()
             {
-                HostName = "localhost"
+                HostName = "rabbitmq"
             };
 
-            _connection = factory.CreateConnection();
-            _channel = _connection.CreateModel();
+            while (_connection == null || _channel == null)
+            {
+                try
+                {
+                    _connection = factory.CreateConnection();
+                    _channel = _connection.CreateModel();
 
-            _channel.QueueDeclare(
-                queue: "orders-queue",
-                durable: false,
-                exclusive: false,
-                autoDelete: false,
-                arguments: null
-            );
+                    _channel.QueueDeclare(
+                        queue: "orders-queue",
+                        durable: true,
+                        exclusive: false,
+                        autoDelete: false,
+                        arguments: null
+                    );
+
+                    Console.WriteLine("Connected to RabbitMQ from ProductService.");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"RabbitMQ not ready yet in ProductService: {ex.Message}");
+                    Thread.Sleep(5000);
+                }
+            }
         }
 
         protected override Task ExecuteAsync(CancellationToken stoppingToken)
         {
+            if (_channel == null)
+            {
+                Console.WriteLine("RabbitMQ channel is not initialized in ProductService.");
+                return Task.CompletedTask;
+            }
+
             var consumer = new EventingBasicConsumer(_channel);
 
             consumer.Received += async (sender, eventArgs) =>
@@ -82,7 +101,7 @@ namespace ProductService.Messaging
                 }
             };
 
-            _channel!.BasicConsume(
+            _channel.BasicConsume(
                 queue: "orders-queue",
                 autoAck: true,
                 consumer: consumer

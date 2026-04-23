@@ -1,47 +1,30 @@
-﻿using RabbitMQ.Client;
-using RabbitMQ.Client.Events;
-using System.Text;
+﻿using Microsoft.EntityFrameworkCore;
+using PaymentService.Data;
 
-Console.WriteLine("PaymentService starting...");
+var builder = WebApplication.CreateBuilder(args);
 
-var factory = new ConnectionFactory()
+builder.Services.AddControllers();
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen();
+
+builder.Services.AddDbContext<PaymentDbContext>(options =>
+    options.UseSqlite("Data Source=payments.db"));
+
+var app = builder.Build();
+
+if (app.Environment.IsDevelopment())
 {
-    HostName = "localhost",
-    UserName = "guest",
-    Password = "guest"
-};
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
 
-using var connection = factory.CreateConnection();
-using var channel = connection.CreateModel();
+app.UseAuthorization();
+app.MapControllers();
 
-// Declare queue (must match producer queue)
-channel.QueueDeclare(
-    queue: "orders-queue",
-    durable: true,
-    exclusive: false,
-    autoDelete: false,
-    arguments: null
-);
-
-Console.WriteLine("Waiting for orders...");
-
-var consumer = new EventingBasicConsumer(channel);
-
-consumer.Received += (model, ea) =>
+using (var scope = app.Services.CreateScope())
 {
-    var body = ea.Body.ToArray();
-    var message = Encoding.UTF8.GetString(body);
+    var db = scope.ServiceProvider.GetRequiredService<PaymentDbContext>();
+    db.Database.EnsureCreated();
+}
 
-    Console.WriteLine($"Order received: {message}");
-
-    // acknowledge message
-    channel.BasicAck(ea.DeliveryTag, false);
-};
-
-channel.BasicConsume(
-    queue: "orders-queue",
-    autoAck: false,
-    consumer: consumer
-);
-
-Console.ReadLine();
+app.Run();

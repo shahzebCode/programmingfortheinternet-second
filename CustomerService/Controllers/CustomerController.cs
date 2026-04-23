@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace CustomerService.Controllers
 {
     [ApiController]
-    [Route("api/[controller]")]
+    [Route("api/customers")]
     public class CustomerController : ControllerBase
     {
         private readonly CustomerDbContext _context;

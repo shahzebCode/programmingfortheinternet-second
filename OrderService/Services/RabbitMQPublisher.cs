@@ -10,8 +10,8 @@ namespace OrderService.Services
 
         public RabbitMQPublisher(string hostname, string queueName)
         {
-            _hostname = hostname; // e.g., "localhost" if running locally
-            _queueName = queueName; // e.g., "orders-queue"
+            _hostname = hostname; 
+            _queueName = queueName; 
         }
 
 
@@ -19,14 +19,14 @@ namespace OrderService.Services
         {
             var factory = new ConnectionFactory()
             {
-                HostName = "localhost",
+                HostName = _hostname,
                 Port = 5672,
                 UserName = "guest",
                 Password = "guest"
             };
 
 
-            // Create connection & channel
+            // Create connection channel
             using var connection = factory.CreateConnection();
             using var channel = connection.CreateModel();
 
@@ -34,9 +34,9 @@ namespace OrderService.Services
             // THIS DECLARES THE QUEUE
             channel.QueueDeclare(
           queue: _queueName,
-          durable: true,      // survives broker restart
-                exclusive: false,   // can be used by multiple connections
-                autoDelete: false,  // won’t auto-delete when no consumers
+          durable: true,      
+                exclusive: false,   
+                autoDelete: false,  
                 arguments: null
         );
 
@@ -47,7 +47,7 @@ namespace OrderService.Services
 
             // Publish the message
             channel.BasicPublish(
-          exchange: "",          // default exchange
+          exchange: "",          
                 routingKey: _queueName,
           basicProperties: null,
           body: body

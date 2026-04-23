@@ -1,0 +1,39 @@
+version: '3.8'
+
+services:
+
+  productservice:
+    build: ./ProductService
+    depends_on:
+      - rabbitmq
+
+  customerservice:
+    build: ./CustomerService
+    depends_on:
+      - rabbitmq
+
+  orderservice:
+    build: ./OrderService
+    depends_on:
+      - rabbitmq
+
+  paymentservice:
+    build: ./PaymentService
+    depends_on:
+      - rabbitmq
+
+  apigateway:
+    build: ./ApiGateway
+    ports:
+      - "5000:8080"
+    depends_on:
+      - productservice
+      - customerservice
+      - orderservice
+      - paymentservice
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    ports:
+      - "5672:5672"
+      - "15672:15672"

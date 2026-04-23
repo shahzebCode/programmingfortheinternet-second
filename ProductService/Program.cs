@@ -1,13 +1,13 @@
 using Microsoft.EntityFrameworkCore;
 using ProductService.Data;
+using ProductService.Messaging;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
-
-// 👇 Add this line
+builder.Services.AddHostedService<ProductOrderCreatedConsumer>();
 builder.Services.AddDbContext<ProductDbContext>(options =>
     options.UseSqlite("Data Source=products.db"));
 
